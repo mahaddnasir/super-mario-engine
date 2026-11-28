@@ -123,6 +123,7 @@ update_player:
     mov word [player_vx], 0
 
 .resolve_x:
+    call resolve_player_x
 
     ; Consume the release once, even if Space was pressed again before this tick.
     xor al, al
@@ -193,6 +194,8 @@ update_player:
     cbw
     adc [player_y], ax
 
+    call resolve_player_y
+
 .anim_update:
     cmp byte [grounded], 1
     jne .done
@@ -216,5 +219,25 @@ update_player:
     pop dx
     pop cx
     pop bx
+    pop ax
+    ret
+
+; Name: update_camera
+; Purpose: Scroll right as Mario moves past screen X=160.
+; Inputs: player_x and camera_x.
+; Outputs: Updates camera_x within the world bounds.
+; Registers changed: None.
+update_camera:
+    push ax
+    mov ax, [player_x]
+    sub ax, 160
+    cmp ax, [camera_x]
+    jle .done
+    cmp ax, MAX_CAMERA_X
+    jle .set_cam
+    mov ax, MAX_CAMERA_X
+.set_cam:
+    mov [camera_x], ax
+.done:
     pop ax
     ret

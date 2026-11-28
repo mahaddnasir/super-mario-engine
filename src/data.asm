@@ -9,7 +9,7 @@ MAP_COLS        equ 60
 MAP_ROWS        equ 12
 TILE_SIZE       equ 16
 WORLD_W         equ MAP_COLS * TILE_SIZE      ; 960 pixels
-
+MAX_CAMERA_X    equ WORLD_W - SCREEN_W        ; 640 pixels
 MARIO_START_X   equ 32
 MARIO_START_Y   equ 144
 
@@ -80,6 +80,11 @@ invuln_timer        db 0
 mario_anim          db 0
 anim_tick           db 0
 land_timer          db 0
+
+camera_x            dw 0
+
+hit_row             dw 0
+hit_col             dw 0
 
 draw_x              dw 0
 draw_y              dw 0
