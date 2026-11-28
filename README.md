@@ -6,19 +6,15 @@ Super Mario 8086 is a 16-bit DOS platformer written in NASM assembly for the 808
 
 From DOSBox, mount the repository and run the bundled `MARIO.COM`. Substitute the path to your checkout.
 
-```dos
-mount c "C:\path\to\supermario69"
-c:
-MARIO.COM
-```
-
 ## Build from source
 
 Use NASM from a host terminal in the repository root.
 
 ```sh
-cd src
-nasm -f bin main.asm -o ../MARIO.COM
+mount c "C:\path\to\super-mario-engine\src"
+c:
+nasm -f bin main.asm -o MARIO.com
+MARIO.COM
 ```
 
 ## Controls
