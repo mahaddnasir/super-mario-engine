@@ -3,6 +3,124 @@
 ; Included from main.asm. No ORG in this file.
 ; =========================================================================
 
+; Name: blit_buffer
+; Purpose: Copy the complete off-screen frame to VGA memory.
+; Inputs: buffer_seg and clear direction flag.
+; Outputs: Writes the 320x200 frame to A000h:0000h.
+; Registers changed: None.
+blit_buffer:
+    push ax
+    push ds
+    push es
+    push si
+    push di
+    push cx
+
+    mov ax, 0A000h
+    mov es, ax
+    mov ax, [buffer_seg]
+    mov ds, ax
+    xor si, si
+    xor di, di
+    mov cx, 32000
+.copy_frame:
+    movsw
+    loop .copy_frame
+
+    pop cx
+    pop di
+    pop si
+    pop es
+    pop ds
+    pop ax
+    ret
+
+; Name: fill_rect
+; Purpose: Fill a clipped rectangle in the off-screen frame.
+; Inputs: Word arguments [BP+4..12] = x, y, width, height, color.
+; Outputs: Draws the visible area and removes five arguments (RET 10).
+; Registers changed: None.
+fill_rect:
+    push bp
+    mov bp, sp
+    push ax
+    push bx
+    push cx
+    push dx
+    push di
+    push es
+    mov ax, [bp + 4]
+    mov bx, [bp + 6]
+    mov cx, [bp + 8]
+    mov dx, [bp + 10]
+
+    or cx, cx
+    jle .done
+    or dx, dx
+    jle .done
+
+    ; Clip top
+    cmp bx, 0
+    jge .chk_bot
+    add dx, bx
+    jle .done
+    xor bx, bx
+.chk_bot:
+    mov di, SCREEN_H
+    sub di, bx
+    jle .done
+    cmp dx, di
+    jle .chk_left
+    mov dx, di
+
+.chk_left:
+    cmp ax, 0
+    jge .chk_right
+    add cx, ax
+    jle .done
+    xor ax, ax
+.chk_right:
+    mov di, SCREEN_W
+    sub di, ax
+    jle .done
+    cmp cx, di
+    jle .draw
+    mov cx, di
+
+.draw:
+    push ax
+    mov ax, [buffer_seg]
+    mov es, ax
+    mov ax, bx
+    mov di, 320
+    push dx
+    mul di
+    pop dx
+    pop di
+    add di, ax
+
+    mov al, [bp + 12]
+    mov bx, 320
+    sub bx, cx
+
+.yloop:
+    push cx
+    rep stosb
+    pop cx
+    add di, bx
+    dec dx
+    jnz .yloop
+
+.done:
+    pop es
+    pop di
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    pop bp
+    ret 10
+
 ; Name: blit_sprite_clipped
 ; Purpose: Draw a clipped 16-pixel-wide sprite with color 0 transparent.
 ; Inputs: Words [BP+4..10] = x, y, DS-relative address, flags (flip=1, tall=2).

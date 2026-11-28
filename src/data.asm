@@ -5,6 +5,14 @@
 ; TEAM OWNERSHIP (Project Guide): Shared constants/data supporting the assigned modules;
 ; Mahad - Module 3 (level map/tile data); other runtime data is shared by the engine modules.
 
+; -------------------------------------------------------------------------
+; SYSTEM & DISPLAY CONSTANTS
+; -------------------------------------------------------------------------
+SCREEN_W        equ 320
+SCREEN_H        equ 200
+HUD_H           equ 16
+PLAY_BOTTOM_Y   equ 192
+
 MAP_COLS        equ 60
 MAP_ROWS        equ 12
 TILE_SIZE       equ 16
@@ -94,6 +102,11 @@ SHELL_KICK_GRACE equ 8         ; frames before a kicked shell can hit Mario
 ; -------------------------------------------------------------------------
 PAL_TOTAL_COLORS equ 37
 
+; =========================================================================
+; STRINGS & LOOKUP TABLES
+; =========================================================================
+str_alloc_err       db 'DOS memory allocation failed.$'
+
 str_title_main      db 'SUPER MARIO BROS 8086',0
 str_title_sub       db 'VGA MODE 13h EDITION',0
 str_menu_start      db 'START GAME',0
@@ -139,6 +152,11 @@ stomp_table         dw 100,200,400,500,800,1000,2000,4000,5000,8000
 cloud_positions     dw 48,26,176,36,336,24,512,34,688,26,848,32
 hill_positions      dw 16,224,480,736
 bush_positions      dw 112,336,448,624,720
+
+; =========================================================================
+; RUNTIME VARIABLES & UNINITIALIZED BUFFERS
+; =========================================================================
+buffer_seg          dw 0
 
 quit_flag           db 0
 

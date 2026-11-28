@@ -3,11 +3,29 @@
 ; Build: nasm -f bin MAIN.ASM -o MARIO.COM
 ; Run:   DOSBox 0.74-3 -> MARIO.COM
 ; =========================================================================
-; Project modules in this file include sprites, game states, and DOS cleanup.
+; DOS entry point, module includes, and shared game routines.
 ; Related responsibilities are split across included files where noted below.
+BITS 16
+CPU 8086
+ORG 100h
+
+jmp near start
 
 SPR_FLIP_X equ 1
 SPR_TALL   equ 2
+
+; Marshal the renderer's word arguments in right-to-left order on 8086.
+%macro FILL_RECT 1
+    push bp
+    mov bp, %1
+    push bp
+    push dx
+    push cx
+    push bx
+    push ax
+    call fill_rect
+    pop bp
+%endmacro
 
 %macro DRAW_SPRITE 1
     push bp
@@ -30,6 +48,49 @@ SPR_TALL   equ 2
 %include "level.asm"
 %include "menu.asm"
 ; The active palette and sprites are defined below.
+
+; =========================================================================
+; PROGRAM ENTRY POINT
+; =========================================================================
+; Name: start
+; Purpose: Allocate the frame buffer, install interrupts, and initialize the game.
+; Inputs: DOS COM entry with the PSP in ES.
+; Outputs: Enters the main loop, or exits with a DOS error.
+; Registers changed: AX, BX, CX, DX, SI, DI, BP, DS, ES and flags may change.
+start:
+    cld
+    cli
+    push cs
+    pop ds
+    sti
+
+    mov bx, 1000h
+    mov ah, 4Ah
+    int 21h
+    jnc .mem_shrunk
+    jmp main_loop.alloc_fail
+.mem_shrunk:
+
+    mov bx, 1000h
+    mov ah, 48h
+    int 21h
+    jnc .mem_alloc_ok
+    jmp main_loop.alloc_fail
+.mem_alloc_ok:
+    mov [buffer_seg], ax
+
+    call install_keyboard
+    call install_timer
+
+    mov ax, 0013h
+    int 10h
+
+    call set_palette
+    call load_font
+    call init_new_game
+    mov byte [game_state], ST_TITLE
+    mov byte [menu_cursor], 0
+    mov byte [controls_view], 0
 
 ; =========================================================================
 ; MAIN TIMER-DRIVEN GAME LOOP
@@ -93,6 +154,15 @@ main_loop:
     call update_gameover_state
     call render_gameover_screen
     jmp main_loop
+
+.alloc_fail:
+    mov ax, 0003h
+    int 10h
+    mov dx, str_alloc_err
+    mov ah, 09h
+    int 21h
+    mov ax, 4C01h
+    int 21h
 
 ; Name: exit_game
 ; Purpose: Restore interrupts and text mode, free the buffer, and exit.
@@ -243,6 +313,37 @@ update_playing_state:
     call update_camera
 
 .abort_frame:
+    ret
+
+; =========================================================================
+; GRAPHICS RENDERING ENGINE (64KB OFF-SCREEN BUFFER -> VGA A000h)
+; =========================================================================
+; Name: set_palette
+; Purpose: Load the RGB palette into the VGA DAC.
+; Inputs: palette_data in DS.
+; Outputs: Programs the first PAL_TOTAL_COLORS palette entries.
+; Registers changed: None.
+set_palette:
+    push ax
+    push cx
+    push dx
+    push si
+    mov dx, 03C8h
+    xor al, al
+    out dx, al
+    inc dx
+    mov si, palette_data
+    mov cx, PAL_TOTAL_COLORS * 3
+.out_loop:
+    lodsb
+    shr al, 1
+    shr al, 1
+    out dx, al
+    loop .out_loop
+    pop si
+    pop dx
+    pop cx
+    pop ax
     ret
 
 ; =========================================================================
