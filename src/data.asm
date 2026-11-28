@@ -29,6 +29,15 @@ T_POLE_TOP      equ 12
 T_POLE          equ 13
 T_COIN          equ 14
 
+; -------------------------------------------------------------------------
+; PALETTE SIZE
+; -------------------------------------------------------------------------
+PAL_TOTAL_COLORS equ 37
+
+cloud_positions     dw 48,26,176,36,336,24,512,34,688,26,848,32
+hill_positions      dw 16,224,480,736
+bush_positions      dw 112,336,448,624,720
+
 draw_x              dw 0
 draw_y              dw 0
 vis_col_start       dw 0

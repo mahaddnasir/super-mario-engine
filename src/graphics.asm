@@ -3,6 +3,179 @@
 ; Included from main.asm. No ORG in this file.
 ; =========================================================================
 
+; Name: blit_sprite_clipped
+; Purpose: Draw a clipped 16-pixel-wide sprite with color 0 transparent.
+; Inputs: Words [BP+4..10] = x, y, DS-relative address, flags (flip=1, tall=2).
+; Outputs: Draws 16 or 32 rows and removes four arguments (RET 8).
+; Registers changed: None.
+blit_sprite_clipped:
+    push bp
+    mov bp, sp
+    sub sp, 4
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+    push es
+
+    ; Local words hold the height and current source row.
+    mov word [bp - 2], 16
+    test word [bp + 10], SPR_TALL
+    jz .check_bounds
+    mov word [bp - 2], 32
+
+.check_bounds:
+    ; Quick reject
+    mov ax, [bp + 4]
+    cmp ax, SCREEN_W
+    jge .done
+    add ax, 16
+    cmp ax, 0
+    jle .done
+
+    mov ax, [bp + 6]
+    cmp ax, SCREEN_H
+    jge .done
+    add ax, [bp - 2]
+    cmp ax, 0
+    jle .done
+
+    mov ax, [buffer_seg]
+    mov es, ax
+    mov word [bp - 4], 0
+
+.y_loop:
+    mov ax, [bp - 4]
+    cmp ax, [bp - 2]
+    jge .done
+
+    mov dx, [bp + 6]
+    add dx, ax
+    cmp dx, 0
+    jl .next_y
+    cmp dx, SCREEN_H
+    jge .done
+
+    ; DI = dx * 320 + draw_x
+    push ax
+    mov ax, dx
+    mov di, 320
+    mul di
+    add ax, [bp + 4]
+    mov di, ax
+    pop ax
+
+    ; SI = spr_ptr + spr_row_idx * 16
+    mov cl, 4
+    shl ax, cl
+    mov si, [bp + 8]
+    add si, ax
+    test word [bp + 10], SPR_FLIP_X
+    jz .x_setup
+    add si, 15
+
+.x_setup:
+    mov bx, [bp + 4]
+    mov cx, 16
+.x_loop:
+    mov al, [si]
+    test word [bp + 10], SPR_FLIP_X
+    jz .step_src
+    dec si
+    jmp .chk_clip
+.step_src:
+    inc si
+.chk_clip:
+    or al, al
+    jz .next_x
+    cmp bx, 0
+    jl .next_x
+    cmp bx, SCREEN_W
+    jge .next_x
+    mov [es:di], al
+.next_x:
+    inc di
+    inc bx
+    loop .x_loop
+
+.next_y:
+    inc word [bp - 4]
+    jmp .y_loop
+
+.done:
+    pop es
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    mov sp, bp
+    pop bp
+    ret 8
+
+; Name: draw_scenic_hill
+; Purpose: Draw the four pieces of a backdrop hill.
+; Inputs: draw_x = screen X of the hill left edge.
+; Outputs: Draws a hill with base Y=160 and updates draw_y.
+; Registers changed: None.
+draw_scenic_hill:
+    push ax
+    push bx
+    push si
+
+    mov word [draw_y], 128
+    mov si, spr_hill_tl
+    DRAW_SPRITE 0
+
+    add word [draw_x], 16
+    mov si, spr_hill_tr
+    DRAW_SPRITE 0
+
+    sub word [draw_x], 16
+    mov word [draw_y], 144
+    mov si, spr_hill_bl
+    DRAW_SPRITE 0
+
+    add word [draw_x], 16
+    mov si, spr_hill_br
+    DRAW_SPRITE 0
+
+    sub word [draw_x], 16
+    pop si
+    pop bx
+    pop ax
+    ret
+
+; Name: draw_cloud_cluster
+; Purpose: Draw the three tiles of a backdrop cloud.
+; Inputs: draw_x and draw_y = screen coordinates of the left tile.
+; Outputs: Draws the cloud in the off-screen frame.
+; Registers changed: None.
+draw_cloud_cluster:
+    push ax
+    push bx
+    push si
+
+    mov si, spr_cloud_l
+    DRAW_SPRITE 0
+
+    add word [draw_x], 16
+    mov si, spr_cloud_m
+    DRAW_SPRITE 0
+
+    add word [draw_x], 16
+    mov si, spr_cloud_r
+    DRAW_SPRITE 0
+
+    sub word [draw_x], 32
+    pop si
+    pop bx
+    pop ax
+    ret
+
 ; Name: render_world_scene
 ; Purpose: Draw the scenery, tiles, actors, and effects for the current frame.
 ; Inputs: World state, camera, and buffer_seg.
@@ -29,6 +202,85 @@ render_world_scene:
     mov ax, 1F1Fh
     mov cx, (8 * 320) / 2
     rep stosw
+
+    ; Clouds (parallax 0.5x)
+    mov si, cloud_positions
+    mov cx, 6
+.cloud_loop:
+    mov ax, [si]
+    mov bx, [camera_x]
+    shr bx, 1
+    sub ax, bx
+    mov [draw_x], ax
+    mov ax, [si + 2]
+    mov [draw_y], ax
+    call draw_cloud_cluster
+    add si, 4
+    loop .cloud_loop
+
+    ; Hills
+    mov si, hill_positions
+    mov cx, 4
+.hill_loop:
+    mov ax, [si]
+    sub ax, [camera_x]
+    mov [draw_x], ax
+    call draw_scenic_hill
+    add si, 2
+    loop .hill_loop
+
+    ; Bushes
+    mov si, bush_positions
+    mov cx, 5
+.bush_loop:
+    mov ax, [si]
+    sub ax, [camera_x]
+    mov [draw_x], ax
+    mov word [draw_y], 144
+    push si
+    push cx
+    mov si, spr_bush_l
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    mov si, spr_bush_r
+    DRAW_SPRITE 0
+    pop cx
+    pop si
+    add si, 2
+    loop .bush_loop
+
+    ; End-of-level Castle at X = 912..959
+    mov ax, 912
+    sub ax, [camera_x]
+    mov [draw_x], ax
+
+    mov word [draw_y], 112
+    mov si, spr_battlement
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    DRAW_SPRITE 0
+
+    sub word [draw_x], 32
+    mov word [draw_y], 128
+    mov si, spr_brick
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    DRAW_SPRITE 0
+
+    sub word [draw_x], 32
+    mov word [draw_y], 144
+    mov si, spr_brick
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    mov si, spr_castle_door
+    DRAW_SPRITE 0
+    add word [draw_x], 16
+    mov si, spr_brick
+    DRAW_SPRITE 0
 
     ; Visible Tile Map
     mov ax, [camera_x]
