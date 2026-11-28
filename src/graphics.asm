@@ -342,6 +342,74 @@ render_world_scene:
 
 .after_tiles:
 
+.draw_mario:
+    cmp byte [invuln_timer], 0
+    je .m_visible
+    test byte [global_frame], 1
+    jz .m_visible
+    jmp .skip_mario
+.m_visible:
+    mov ax, [player_x]
+    sub ax, [camera_x]
+    mov [draw_x], ax
+    mov ax, [player_y]
+    mov [draw_y], ax
+
+    xor dx, dx
+    cmp byte [facing_dir], 1
+    je .m_dir_ok
+    mov dx, SPR_FLIP_X
+.m_dir_ok:
+    cmp byte [game_state], ST_DYING
+    jne .m_alive
+    mov si, spr_mario_s_die
+    DRAW_SPRITE dx
+    jmp .skip_mario
+
+.m_alive:
+    cmp byte [power_state], 1
+    je .m_big
+
+    cmp byte [grounded], 0
+    jne .m_s_gnd
+    mov si, spr_mario_s_jump
+    jmp .m_blit
+.m_s_gnd:
+    cmp word [player_vx], 0
+    jne .m_s_walk
+    mov si, spr_mario_s_stand
+    jmp .m_blit
+.m_s_walk:
+    cmp byte [mario_anim], 0
+    jne .m_s_w2
+    mov si, spr_mario_s_walk1
+    jmp .m_blit
+.m_s_w2:
+    mov si, spr_mario_s_walk2
+    jmp .m_blit
+
+.m_big:
+    or dx, SPR_TALL
+    cmp byte [grounded], 0
+    jne .m_b_gnd
+    mov si, spr_mario_b_jump
+    jmp .m_blit
+.m_b_gnd:
+    cmp word [player_vx], 0
+    jne .m_b_walk
+    mov si, spr_mario_b_stand
+    jmp .m_blit
+.m_b_walk:
+    cmp byte [mario_anim], 0
+    jne .m_b_w2
+    mov si, spr_mario_b_walk1
+    jmp .m_blit
+.m_b_w2:
+    mov si, spr_mario_b_walk2
+
+.m_blit:
+    DRAW_SPRITE dx
+
 .skip_mario:
     pop es
     pop di
