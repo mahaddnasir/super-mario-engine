@@ -160,7 +160,30 @@ buffer_seg          dw 0
 font_seg            dw 0
 font_off            dw 0
 
+old_int09_off       dw 0
+old_int09_seg       dw 0
+
+kb_installed        db 0
+
 quit_flag           db 0
+
+key_left            db 0
+key_right           db 0
+key_space           db 0
+key_shift           db 0
+key_up              db 0
+key_down            db 0
+key_p               db 0
+key_enter           db 0
+key_esc             db 0
+
+edge_space          db 0
+edge_space_release  db 0
+edge_up             db 0
+edge_down           db 0
+edge_p              db 0
+edge_enter          db 0
+edge_esc            db 0
 
 game_state          db ST_TITLE
 menu_cursor         db 0

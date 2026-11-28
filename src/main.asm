@@ -40,6 +40,7 @@ SPR_TALL   equ 2
 
 %include "data.asm"
 
+%include "keyboard.asm"
 %include "graphics.asm"
 
 %include "player.asm"
