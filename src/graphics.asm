@@ -761,6 +761,48 @@ render_world_scene:
     mov si, spr_flag
     DRAW_SPRITE 0
 
+    ; Mushroom power-up
+    cmp byte [mush_active], 0
+    je .draw_popup_coin
+    mov ax, [mush_x]
+    sub ax, [camera_x]
+    mov [draw_x], ax
+    mov ax, [mush_y]
+    mov [draw_y], ax
+    mov si, spr_mushroom
+    DRAW_SPRITE 0
+
+.draw_popup_coin:
+    cmp byte [popup_coin_timer], 0
+    je .draw_particles
+    mov ax, [popup_coin_x]
+    sub ax, [camera_x]
+    mov [draw_x], ax
+    mov ax, [popup_coin_y]
+    mov [draw_y], ax
+    mov si, spr_coin_0
+    DRAW_SPRITE 0
+
+.draw_particles:
+    mov si, particles
+    mov cx, MAX_PARTICLES
+.part_loop:
+    cmp byte [si + 0], 0
+    je .part_next
+    mov ax, [si + 2]
+    sub ax, [camera_x]
+    mov bx, [si + 4]
+    push cx
+    push si
+    mov cx, 4
+    mov dx, 4
+    FILL_RECT 22
+    pop si
+    pop cx
+.part_next:
+    add si, PARTICLE_SZ
+    loop .part_loop
+
     ; Enemies
     mov si, enemies
     mov cx, MAX_ENEMIES

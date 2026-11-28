@@ -64,6 +64,13 @@ reset_level_for_life:
     mov word [game_seconds], 300
     mov byte [sec_tick_cnt], 0
     mov word [flag_y], 52
+    mov byte [mush_active], 0
+    mov byte [popup_coin_timer], 0
+
+    mov di, particles
+    xor ax, ax
+    mov cx, (MAX_PARTICLES * PARTICLE_SZ) / 2
+    rep stosw
 
     mov si, orig_enemies
     mov di, enemies
@@ -225,6 +232,169 @@ update_level_timer:
     call start_player_death
 .done:
     ret
+
+; Name: update_mushroom
+; Purpose: Advance the mushroom and handle pickup or despawn.
+; Inputs: Mushroom, camera, tile map, and player state.
+; Outputs: Updates the item and can award points and power up Mario.
+; Registers changed: None.
+update_mushroom:
+    push ax
+    push bx
+    push dx
+    cmp byte [mush_active], 0
+    je .done
+    mov ax, [camera_x]
+    sub ax, 16
+    cmp [mush_x], ax
+    jl .despawn
+
+    cmp byte [mush_rise], 0
+    je .move_mush
+    dec byte [mush_rise]
+    dec word [mush_y]
+    jmp near .check_mario_pickup
+
+.move_mush:
+    mov ax, [mush_vx]
+    add [mush_x_frac], al
+    mov al, ah
+    cbw
+    adc [mush_x], ax
+
+    mov ax, [camera_x]
+    sub ax, 16
+    cmp [mush_x], ax
+    jl .despawn
+
+    cmp word [mush_x], 2
+    jg .chk_mush_right
+    mov word [mush_x], 2
+    mov word [mush_vx], MUSH_SPEED
+    jmp .mush_grav
+.chk_mush_right:
+    cmp word [mush_x], WORLD_W - 18
+    jl .mush_wall
+    mov word [mush_x], WORLD_W - 18
+    mov word [mush_vx], -MUSH_SPEED
+    jmp .mush_grav
+
+.mush_wall:
+    mov ax, [mush_x]
+    add ax, 14
+    cmp word [mush_vx], 0
+    jg .test_mwall
+    mov ax, [mush_x]
+    add ax, 1
+.test_mwall:
+    mov dx, [mush_y]
+    add dx, 8
+    push dx
+    push ax
+    call get_tile_at_pixel
+    call is_tile_solid
+    jnc .mush_grav
+    neg word [mush_vx]
+
+.mush_grav:
+    add word [mush_vy], GRAV_NORMAL
+    cmp word [mush_vy], MAX_VY_FALL
+    jle .mush_y_step
+    mov word [mush_vy], MAX_VY_FALL
+.mush_y_step:
+    mov ax, [mush_vy]
+    add [mush_y_frac], al
+    mov al, ah
+    cbw
+    adc [mush_y], ax
+
+    mov dx, [mush_y]
+    add dx, 16
+    mov ax, [mush_x]
+    add ax, 4
+    push dx
+    push ax
+    call get_tile_at_pixel
+    call is_tile_solid
+    jc .mush_land
+    mov ax, [mush_x]
+    add ax, 11
+    push dx
+    push ax
+    call get_tile_at_pixel
+    call is_tile_solid
+    jnc .mush_pit
+.mush_land:
+    mov ax, [mush_y]
+    add ax, 16
+    and ax, 0FFF0h
+    sub ax, 16
+    mov [mush_y], ax
+    mov byte [mush_y_frac], 0
+    mov word [mush_vy], 0
+
+.mush_pit:
+    cmp word [mush_y], PIT_DEATH_Y
+    jl .check_mario_pickup
+.despawn:
+    mov byte [mush_active], 0
+    jmp .done
+
+.check_mario_pickup:
+    mov ax, [player_x]
+    add ax, 13
+    cmp ax, [mush_x]
+    jl .done
+    mov ax, [mush_x]
+    add ax, 14
+    mov bx, [player_x]
+    add bx, 2
+    cmp ax, bx
+    jl .done
+
+    call get_mario_height
+    mov ax, [player_y]
+    add ax, bx
+    cmp ax, [mush_y]
+    jl .done
+    mov ax, [mush_y]
+    add ax, 16
+    cmp ax, [player_y]
+    jl .done
+
+    mov byte [mush_active], 0
+    mov ax, 1000
+    push ax
+    call add_score
+    cmp byte [power_state], 0
+    jne .done
+    mov byte [power_state], 1
+    sub word [player_y], 16
+.done:
+    pop dx
+    pop bx
+    pop ax
+    ret
+
+; Name: award_coin
+; Purpose: Credit a coin and convert 100 coins into an extra life.
+; Inputs: coins and lives.
+; Outputs: Updates coins and can increment lives.
+; Registers changed: None.
+award_coin:
+    inc byte [coins]
+    cmp byte [coins], 100
+    jb .done
+    sub byte [coins], 100
+    call award_extra_life
+.done:
+    ret
+
+; NOTE: trigger_block_hit lives in collis.asm.
+
+; =========================================================================
+; 60x12 TILE MAP
+; =========================================================================
 
 orig_level_map:
 times 60 db T_EMPTY

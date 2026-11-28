@@ -307,13 +307,105 @@ update_playing_state:
     cmp byte [game_state], ST_PLAYING
     jne .abort_frame
 
+    call update_mushroom
     call update_enemies
     cmp byte [game_state], ST_PLAYING
     jne .abort_frame
 
+    call update_effects
     call update_camera
     call update_level_timer
 .abort_frame:
+    ret
+
+; =========================================================================
+; BLOCK AND COIN EFFECTS
+; =========================================================================
+; -------------------------------------------------------------------------
+; BRICK DEBRIS
+; -------------------------------------------------------------------------
+; Name: spawn_brick_debris
+; Purpose: Initialize the four particles emitted by a broken brick.
+; Inputs: AX = tile column, DX = tile row.
+; Outputs: Populates the first four particle entries.
+; Registers changed: None.
+spawn_brick_debris:
+    push ax
+    push dx
+    push bx
+    push cx
+    push si
+    mov cl, 4
+    shl ax, cl
+    shl dx, cl
+    mov si, particles
+    mov cx, 4
+.loop:
+    mov byte [si + 0], 18
+    mov [si + 2], ax
+    mov [si + 4], dx
+    cmp cx, 4
+    je .p0
+    cmp cx, 3
+    je .p1
+    cmp cx, 2
+    je .p2
+    mov word [si + 6], 2
+    jmp .next
+.p0:
+    mov word [si + 6], -2
+    jmp .next
+.p1:
+    mov word [si + 6], -1
+    jmp .next
+.p2:
+    mov word [si + 6], 1
+.next:
+    add si, PARTICLE_SZ
+    loop .loop
+    pop si
+    pop cx
+    pop bx
+    pop dx
+    pop ax
+    ret
+
+; Name: update_effects
+; Purpose: Advance the popup coin and brick particle effects.
+; Inputs: Popup coin and particle state.
+; Outputs: Updates effect positions and lifetimes.
+; Registers changed: None.
+update_effects:
+    push ax
+    push cx
+    push si
+    cmp byte [popup_coin_timer], 0
+    je .upd_particles
+    dec byte [popup_coin_timer]
+    sub word [popup_coin_y], 2
+
+.upd_particles:
+    mov si, particles
+    mov cx, MAX_PARTICLES
+.ploop:
+    cmp byte [si + 0], 0
+    je .pnext
+    dec byte [si + 0]
+    mov ax, [si + 6]
+    add [si + 2], ax
+    mov al, [si + 0]
+    cmp al, 12
+    ja .rise
+    add word [si + 4], 3
+    jmp .pnext
+.rise:
+    sub word [si + 4], 3
+.pnext:
+    add si, PARTICLE_SZ
+    loop .ploop
+    pop si
+    pop cx
+    pop ax
     ret
 
 ; =========================================================================

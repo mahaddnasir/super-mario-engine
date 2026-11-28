@@ -26,6 +26,8 @@ FLAGPOLE_X      equ FLAGPOLE_COL * TILE_SIZE  ; 880 pixels
 PIT_DEATH_Y     equ 184
 MAX_ENEMIES     equ 8
 ENEMY_STRUCT_SZ equ 16
+MAX_PARTICLES   equ 8
+PARTICLE_SZ     equ 8
 
 ; PIT Channel 0 divisor for 24.00 Hz (1193182 / 49716 = 24.00 Hz)
 PIT_DIVISOR     equ 49716
@@ -100,6 +102,7 @@ GOOMBA_SPEED    equ 0080h       ; 0.50 px/frame
 KOOPA_SPEED     equ 00A0h       ; 0.625 px/frame
 SHELL_SPEED     equ 0300h       ; 3.00 px/frame
 SHELL_KICK_GRACE equ 8         ; frames before a kicked shell can hit Mario
+MUSH_SPEED      equ 0100h       ; 1.00 px/frame
 
 ; -------------------------------------------------------------------------
 ; PALETTE SIZE
@@ -230,6 +233,19 @@ camera_x            dw 0
 game_seconds        dw 300
 sec_tick_cnt        db 0
 
+mush_active         db 0
+mush_rise           db 0
+mush_x              dw 0
+mush_x_frac         db 0
+mush_y              dw 0
+mush_y_frac         db 0
+mush_vx             dw 0
+mush_vy             dw 0
+
+popup_coin_timer    db 0
+popup_coin_x        dw 0
+popup_coin_y        dw 0
+
 hit_row             dw 0
 hit_col             dw 0
 
@@ -247,3 +263,4 @@ text_rows           db 0
 
 work_level_map      times (MAP_COLS * MAP_ROWS) db 0
 enemies             times (MAX_ENEMIES * ENEMY_STRUCT_SZ) db 0
+particles           times (MAX_PARTICLES * PARTICLE_SZ) db 0

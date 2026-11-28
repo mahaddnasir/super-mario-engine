@@ -88,6 +88,31 @@ is_tile_solid:
     clc
     ret
 
+; Name: collect_coin_tile
+; Purpose: Remove a coin tile and credit the coin and points.
+; Inputs: hit_row and hit_col identify the coin tile.
+; Outputs: Clears the tile and awards one coin and 200 points.
+; Registers changed: None.
+collect_coin_tile:
+    push ax
+    push bx
+    push dx
+    mov ax, [hit_row]
+    mov bx, MAP_COLS
+    mul bx
+    add ax, [hit_col]
+    mov bx, work_level_map
+    add bx, ax
+    mov byte [bx], T_EMPTY
+    call award_coin
+    mov ax, 200
+    push ax
+    call add_score
+    pop dx
+    pop bx
+    pop ax
+    ret
+
 ; Name: resolve_player_x
 ; Purpose: Check Mario’s horizontal hitbox samples against the map.
 ; Inputs: Current position, velocity, and power state.
@@ -297,6 +322,102 @@ resolve_player_y:
     mov byte [jump_can_cut], 0
     pop ax
     call trigger_block_hit
+.done:
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+; Name: trigger_block_hit
+; Purpose: Apply the result of striking a block from below.
+; Inputs: AL = tile ID, hit_row and hit_col identify the tile.
+; Outputs: Updates the tile and can award coins or spawn a mushroom or debris.
+; Registers changed: None.
+trigger_block_hit:
+    push ax
+    push bx
+    push cx
+    push dx
+
+    cmp al, T_QBLOCK_COIN
+    je .q_coin
+    cmp al, T_QBLOCK_MUSH
+    je .q_mush
+    cmp al, T_BRICK
+    je .brick
+    jmp .done
+
+.q_coin:
+    call .set_used
+    call award_coin
+    mov ax, 200
+    push ax
+    call add_score
+
+    mov ax, [hit_col]
+    mov cl, 4
+    shl ax, cl
+    mov [popup_coin_x], ax
+    mov ax, [hit_row]
+    dec ax
+    shl ax, cl
+    mov [popup_coin_y], ax
+    mov byte [popup_coin_timer], 12
+    jmp .done
+
+.q_mush:
+    call .set_used
+    mov byte [mush_active], 1
+    mov byte [mush_rise], 16
+    mov ax, [hit_col]
+    mov cl, 4
+    shl ax, cl
+    mov [mush_x], ax
+    mov byte [mush_x_frac], 0
+    mov ax, [hit_row]
+    shl ax, cl
+    mov [mush_y], ax
+    mov byte [mush_y_frac], 0
+    mov word [mush_vx], MUSH_SPEED
+    mov word [mush_vy], 0
+    jmp .done
+
+.brick:
+    cmp byte [power_state], 1
+    jne .done
+    ; Break brick when Super Mario
+    mov ax, [hit_row]
+    mov bx, MAP_COLS
+    mul bx
+    add ax, [hit_col]
+    mov bx, work_level_map
+    add bx, ax
+    mov byte [bx], T_EMPTY
+
+    mov ax, [hit_col]
+    mov dx, [hit_row]
+    call spawn_brick_debris
+    mov ax, 50
+    push ax
+    call add_score
+    jmp .done
+
+; Name: .set_used
+; Purpose: Replace the struck question block with a used tile.
+; Inputs: hit_row and hit_col identify the tile.
+; Outputs: Writes T_USED into the work map.
+; Registers changed: AX, BX, DX.
+.set_used:
+    mov ax, [hit_row]
+    mov bx, MAP_COLS
+    mul bx
+    add ax, [hit_col]
+    mov bx, work_level_map
+    add bx, ax
+    mov byte [bx], T_USED
+    ret
+
 .done:
     pop dx
     pop cx
