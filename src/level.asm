@@ -72,3 +72,65 @@ db 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 db 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,2
 db 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,2,2
 db 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+
+; =========================================================================
+; INITIAL ENEMY PLACEMENTS (5 GOOMBAS + 2 KOOPAS = 7 ACTIVE ENEMIES)
+; =========================================================================
+orig_enemies:
+    db EN_GOOMBA,ES_WALK
+    dw 208
+    db 0
+    dw 144
+    db 0
+    dw -GOOMBA_SPEED,0
+    db 0,0,-1,0
+
+    db EN_GOOMBA,ES_WALK
+    dw 336
+    db 0
+    dw 144
+    db 0
+    dw -GOOMBA_SPEED,0
+    db 0,2,-1,0
+
+    db EN_KOOPA,ES_WALK
+    dw 432
+    db 0
+    dw 144
+    db 0
+    dw -KOOPA_SPEED,0
+    db 0,0,-1,0
+
+    db EN_GOOMBA,ES_WALK
+    dw 512
+    db 0
+    dw 144
+    db 0
+    dw -GOOMBA_SPEED,0
+    db 0,4,-1,0
+
+    db EN_GOOMBA,ES_WALK
+    dw 624
+    db 0
+    dw 144
+    db 0
+    dw -GOOMBA_SPEED,0
+    db 0,1,-1,0
+
+    db EN_KOOPA,ES_WALK
+    dw 704
+    db 0
+    dw 144
+    db 0
+    dw -KOOPA_SPEED,0
+    db 0,3,-1,0
+
+    db EN_GOOMBA,ES_WALK
+    dw 752
+    db 0
+    dw 144
+    db 0
+    dw -GOOMBA_SPEED,0
+    db 0,0,-1,0
+
+    times 16 db 0

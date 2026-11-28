@@ -342,6 +342,83 @@ render_world_scene:
 
 .after_tiles:
 
+    ; Enemies
+    mov si, enemies
+    mov cx, MAX_ENEMIES
+.en_loop:
+    mov al, [si + 0]
+    cmp al, EN_NONE
+    jne .en_chk_dead
+    jmp .en_next
+.en_chk_dead:
+    mov ah, [si + 1]
+    cmp ah, ES_DEAD
+    jne .en_alive
+    jmp .en_next
+
+.en_alive:
+    mov bx, [si + 2]
+    sub bx, [camera_x]
+    mov [draw_x], bx
+    mov bx, [si + 5]
+    mov [draw_y], bx
+
+    xor dx, dx
+    cmp word [si + 8], 0
+    jle .en_pick_spr
+    mov dx, SPR_FLIP_X
+
+.en_pick_spr:
+    push si
+    push cx
+    cmp al, EN_GOOMBA
+    je .en_goomba
+    cmp ah, ES_SHELL_IDLE
+    je .en_shell_idle
+    cmp ah, ES_SHELL_MOVE
+    je .en_shell_move
+    test byte [global_frame], 04h
+    jnz .en_koopa1
+    mov si, spr_koopa_0
+    jmp .en_blit
+.en_koopa1:
+    mov si, spr_koopa_1
+    jmp .en_blit
+.en_shell_idle:
+    mov si, spr_koopa_shell
+    jmp .en_blit
+.en_shell_move:
+    test byte [global_frame], 02h
+    jnz .en_shell2
+    mov si, spr_koopa_shell
+    jmp .en_blit
+.en_shell2:
+    mov si, spr_koopa_shell2
+    jmp .en_blit
+.en_goomba:
+    cmp ah, ES_FLAT
+    jne .en_g_walk
+    mov si, spr_goomba_flat
+    jmp .en_blit
+.en_g_walk:
+    test byte [global_frame], 04h
+    jnz .en_g1
+    mov si, spr_goomba_0
+    jmp .en_blit
+.en_g1:
+    mov si, spr_goomba_1
+.en_blit:
+    DRAW_SPRITE dx
+    pop cx
+    pop si
+
+.en_next:
+    add si, ENEMY_STRUCT_SZ
+    dec cx
+    jz .en_done
+    jmp .en_loop
+.en_done:
+
 .draw_mario:
     cmp byte [invuln_timer], 0
     je .m_visible

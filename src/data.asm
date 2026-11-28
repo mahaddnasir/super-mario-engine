@@ -13,6 +13,9 @@ MAX_CAMERA_X    equ WORLD_W - SCREEN_W        ; 640 pixels
 MARIO_START_X   equ 32
 MARIO_START_Y   equ 144
 
+MAX_ENEMIES     equ 8
+ENEMY_STRUCT_SZ equ 16
+
 ; -------------------------------------------------------------------------
 ; TILE ID CONSTANTS
 ; -------------------------------------------------------------------------
@@ -31,6 +34,19 @@ T_STONE         equ 11
 T_POLE_TOP      equ 12
 T_POLE          equ 13
 T_COIN          equ 14
+
+; -------------------------------------------------------------------------
+; ENEMY TYPES & STATES
+; -------------------------------------------------------------------------
+EN_NONE         equ 0
+EN_GOOMBA       equ 1
+EN_KOOPA        equ 2
+
+ES_DEAD         equ 0
+ES_WALK         equ 1
+ES_FLAT         equ 2
+ES_SHELL_IDLE   equ 3
+ES_SHELL_MOVE   equ 4
 
 ; -------------------------------------------------------------------------
 ; 8.8 FIXED-POINT PHYSICS CONSTANTS (TUNED FOR 24 FPS)
@@ -53,10 +69,17 @@ GRAV_HOLD       equ 0024h       ; reduced gravity while holding jump
 GRAV_NORMAL     equ 0054h       ; normal gravity
 MAX_VY_FALL     equ 0580h       ; +5.50 px/frame terminal fall
 
+GOOMBA_SPEED    equ 0080h       ; 0.50 px/frame
+KOOPA_SPEED     equ 00A0h       ; 0.625 px/frame
+SHELL_SPEED     equ 0300h       ; 3.00 px/frame
+SHELL_KICK_GRACE equ 8         ; frames before a kicked shell can hit Mario
+
 ; -------------------------------------------------------------------------
 ; PALETTE SIZE
 ; -------------------------------------------------------------------------
 PAL_TOTAL_COLORS equ 37
+
+stomp_table         dw 100,200,400,500,800,1000,2000,4000,5000,8000
 
 cloud_positions     dw 48,26,176,36,336,24,512,34,688,26,848,32
 hill_positions      dw 16,224,480,736
@@ -76,7 +99,7 @@ power_state         db 0
 jump_hold_cnt       db 0
 jump_can_cut        db 0
 invuln_timer        db 0
-
+stomp_combo         db 0
 mario_anim          db 0
 anim_tick           db 0
 land_timer          db 0
@@ -94,3 +117,4 @@ cur_row             dw 0
 cur_col             dw 0
 
 work_level_map      times (MAP_COLS * MAP_ROWS) db 0
+enemies             times (MAX_ENEMIES * ENEMY_STRUCT_SZ) db 0
