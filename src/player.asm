@@ -196,6 +196,52 @@ update_player:
 
     call resolve_player_y
 
+    ; Pit death check
+    cmp word [player_y], PIT_DEATH_Y
+    jl .chk_flagpole
+    call start_pit_death
+    jmp .done
+
+.chk_flagpole:
+    mov ax, [player_x]
+    add ax, 12
+    cmp ax, FLAGPOLE_X
+    jl .anim_update
+
+    ; Convert feet Y to a tile row and clamp to the pole's scoring zones.
+    call get_mario_height
+    add bx, [player_y]
+    cmp bx, 2 * TILE_SIZE
+    jge .check_bottom_zone
+    mov bx, 2 * TILE_SIZE
+.check_bottom_zone:
+    cmp bx, 9 * TILE_SIZE
+    jl .score_flag
+    mov bx, 8 * TILE_SIZE
+.score_flag:
+    mov cl, 4
+    shr bx, cl
+    sub bx, 2
+    shl bx, 1
+    mov ax, [flag_bonus_table + bx]
+    mov [flag_bonus], ax
+    push ax
+    call add_score
+
+    mov ax, [game_seconds]
+    mov [finish_time_left], ax
+    mov ax, [score_lo]
+    mov [finish_score_lo], ax
+    mov ax, [score_hi]
+    mov [finish_score_hi], ax
+
+    mov word [player_x], FLAGPOLE_X - 8
+    mov word [player_vx], 0
+    mov word [player_vy], 0
+    mov byte [flag_phase], 0
+    mov byte [game_state], ST_FLAGSLIDE
+    jmp .done
+
 .anim_update:
     cmp byte [grounded], 1
     jne .done

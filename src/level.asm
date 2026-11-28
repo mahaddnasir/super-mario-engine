@@ -5,10 +5,29 @@
 ; TEAM OWNERSHIP (Project Guide): Mahad - Module 3 (level/map setup) and Module 14 (game-state transitions);
 ; Hassan - Module 12 (blocks/items and pickups).
 
+; Name: init_new_game
+; Purpose: Reset the score, coins, lives, and level for a new game.
+; Inputs: Initial level and enemy data.
+; Outputs: Initializes run totals and starts the level at its spawn point.
+; Registers changed: None.
+init_new_game:
+    mov word [score_lo], 0
+    mov word [score_hi], 0
+    mov byte [coins], 0
+    mov byte [lives], 3
+    mov byte [power_state], 0
+    mov word [flag_bonus], 0
+    mov word [time_bonus], 0
+    mov word [finish_time_left], 0
+    mov word [finish_score_lo], 0
+    mov word [finish_score_hi], 0
+    call reset_level_for_life
+    ret
+
 ; Name: reset_level_for_life
-; Purpose: Restore the working level map for a fresh attempt.
-; Inputs: Original map in DS, direction flag clear.
-; Outputs: Copies the original map into the working map.
+; Purpose: Restore the level and player for a fresh attempt.
+; Inputs: Original map and enemy data in DS, direction flag clear.
+; Outputs: Resets the working map, actors, timer, camera, and key edges.
 ; Registers changed: None.
 reset_level_for_life:
     push ax
@@ -23,6 +42,35 @@ reset_level_for_life:
     mov cx, (MAP_COLS * MAP_ROWS) / 2
     rep movsw
 
+    mov word [player_x], MARIO_START_X
+    mov byte [player_x_frac], 0
+    mov word [player_y], MARIO_START_Y
+    mov word [player_prev_feet], MARIO_START_Y + 16
+    mov byte [player_y_frac], 0
+    mov word [player_vx], 0
+    mov word [player_vy], 0
+    mov byte [grounded], 0
+    mov byte [facing_dir], 1
+    mov byte [power_state], 0
+    mov byte [jump_hold_cnt], 0
+    mov byte [jump_can_cut], 0
+    mov byte [invuln_timer], 0
+    mov byte [stomp_combo], 0
+    mov byte [mario_anim], 0
+    mov byte [anim_tick], 0
+    mov byte [land_timer], 0
+
+    mov word [camera_x], 0
+    mov word [game_seconds], 300
+    mov byte [sec_tick_cnt], 0
+    mov word [flag_y], 52
+
+    mov si, orig_enemies
+    mov di, enemies
+    mov cx, (MAX_ENEMIES * ENEMY_STRUCT_SZ) / 2
+    rep movsw
+
+    call clear_edge_keys
     pop es
     pop di
     pop si
@@ -33,6 +81,112 @@ reset_level_for_life:
 ; =========================================================================
 ; STATE UPDATES: TITLE, PAUSED, DYING, LIFELOST, FLAGSLIDE, WIN, GAMEOVER
 ; =========================================================================
+
+; Name: update_flagslide_state
+; Purpose: Slide the flag and Mario, walk to the castle, and tally time.
+; Inputs: flag_phase, player state, and game_seconds.
+; Outputs: Updates the animation and bonus score, then enters ST_WIN.
+; Registers changed: None.
+update_flagslide_state:
+    push ax
+    push bx
+    push cx
+    cmp byte [flag_phase], 0
+    jne .phase_walk
+
+    mov bx, 128
+    cmp byte [power_state], 1
+    jne .chk_mario_slide
+    mov bx, 112
+
+.chk_mario_slide:
+    xor al, al
+    cmp [player_y], bx
+    jge .mario_at_base
+    add word [player_y], 3
+    cmp [player_y], bx
+    jl .chk_flag_slide
+    mov [player_y], bx
+.mario_at_base:
+    or al, 1
+
+.chk_flag_slide:
+    cmp word [flag_y], 128
+    jge .flag_at_base
+    add word [flag_y], 3
+    cmp word [flag_y], 128
+    jl .chk_both
+    mov word [flag_y], 128
+.flag_at_base:
+    or al, 2
+
+.chk_both:
+    cmp al, 3
+    jne .done
+    mov byte [flag_phase], 1
+    mov byte [facing_dir], 1
+    mov byte [grounded], 1
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+.phase_walk:
+    cmp byte [flag_phase], 1
+    jne .phase_tally
+
+    mov bx, 144
+    cmp byte [power_state], 1
+    jne .set_walk_y
+    mov bx, 128
+.set_walk_y:
+    mov [player_y], bx
+
+    cmp word [player_x], 928
+    jge .at_castle
+    add word [player_x], 2
+    inc byte [anim_tick]
+    test byte [anim_tick], 3
+    jnz .done
+    xor byte [mario_anim], 1
+    pop cx
+    pop bx
+    pop ax
+    ret
+.at_castle:
+    mov byte [flag_phase], 2
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+.phase_tally:
+    cmp word [game_seconds], 0
+    je .finish_level
+
+    mov cx, 4
+.tally_loop:
+    cmp word [game_seconds], 0
+    je .finish_level
+    dec word [game_seconds]
+    mov ax, 50
+    push ax
+    call add_score
+    add word [time_bonus], 50
+    loop .tally_loop
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+.finish_level:
+    mov byte [game_state], ST_WIN
+    call clear_edge_keys
+.done:
+    pop cx
+    pop bx
+    pop ax
+    ret
 
 ; Name: update_win_state
 ; Purpose: Handle input on the level-complete screen.

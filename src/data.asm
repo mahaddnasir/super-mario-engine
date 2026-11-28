@@ -12,7 +12,10 @@ WORLD_W         equ MAP_COLS * TILE_SIZE      ; 960 pixels
 MAX_CAMERA_X    equ WORLD_W - SCREEN_W        ; 640 pixels
 MARIO_START_X   equ 32
 MARIO_START_Y   equ 144
+FLAGPOLE_COL    equ 55
+FLAGPOLE_X      equ FLAGPOLE_COL * TILE_SIZE  ; 880 pixels
 
+PIT_DEATH_Y     equ 184
 MAX_ENEMIES     equ 8
 ENEMY_STRUCT_SZ equ 16
 
@@ -129,6 +132,8 @@ state_table:
     dw main_loop.do_win, main_loop.do_gameover
 STATE_COUNT equ ($ - state_table) / 2
 
+; Feet tile rows 2 through 8, inclusive.
+flag_bonus_table    dw 5000,5000,2000,800,400,400,100
 stomp_table         dw 100,200,400,500,800,1000,2000,4000,5000,8000
 
 cloud_positions     dw 48,26,176,36,336,24,512,34,688,26,848,32
@@ -142,6 +147,14 @@ menu_cursor         db 0
 pause_cursor        db 0
 controls_view       db 0
 state_timer         db 0
+death_timer         db 0
+flag_phase          db 0
+flag_y              dw 52
+flag_bonus          dw 0
+time_bonus          dw 0
+finish_time_left    dw 0
+finish_score_lo     dw 0
+finish_score_hi     dw 0
 
 player_x            dw MARIO_START_X
 player_x_frac       db 0

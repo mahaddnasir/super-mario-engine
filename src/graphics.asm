@@ -341,6 +341,14 @@ render_world_scene:
     jmp .t_row_loop
 
 .after_tiles:
+    ; Flagpole flag
+    mov ax, FLAGPOLE_X - 8
+    sub ax, [camera_x]
+    mov [draw_x], ax
+    mov ax, [flag_y]
+    mov [draw_y], ax
+    mov si, spr_flag
+    DRAW_SPRITE 0
 
     ; Enemies
     mov si, enemies

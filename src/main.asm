@@ -94,6 +94,122 @@ main_loop:
     call render_gameover_screen
     jmp main_loop
 
+; Name: exit_game
+; Purpose: Restore interrupts and text mode, free the buffer, and exit.
+; Inputs: Saved interrupt vectors and buffer_seg.
+; Outputs: Returns to DOS with exit code 0.
+; Registers changed: Does not return.
+exit_game:
+    call restore_timer
+    call restore_keyboard
+
+    mov ax, 0003h
+    int 10h
+
+    mov ax, [buffer_seg]
+    or ax, ax
+    jz .dos_exit
+    mov es, ax
+    mov ah, 49h
+    int 21h
+
+.dos_exit:
+    mov ax, 4C00h
+    int 21h
+
+; =========================================================================
+; GAME INITIALIZATION & LEVEL RESET
+; =========================================================================
+; Name: start_player_death
+; Purpose: Start a death animation with a brief delay and upward hop.
+; Inputs: Current player state.
+; Outputs: Sets the death velocity and delay, then enters ST_DYING.
+; Registers changed: None.
+start_player_death:
+    mov word [player_vy], -0480h
+    mov byte [death_timer], 10
+    jmp set_dying_state
+
+; Name: start_pit_death
+; Purpose: Enter the death state with the current downward motion.
+; Inputs: Player position and velocity.
+; Outputs: Enters ST_DYING and clears the death delay.
+; Registers changed: None.
+start_pit_death:
+    mov byte [death_timer], 0
+    ; Keep the current downward velocity and its fractional position.
+; Name: set_dying_state
+; Purpose: Apply the player state changes shared by both death paths.
+; Inputs: Death velocity and delay already initialized.
+; Outputs: Sets ST_DYING and clears powers, invulnerability, and horizontal speed.
+; Registers changed: None.
+set_dying_state:
+    mov byte [game_state], ST_DYING
+    mov byte [power_state], 0
+    mov byte [invuln_timer], 0
+    mov word [player_vx], 0
+    ret
+
+; Name: update_dying_state
+; Purpose: Advance the death animation and consume a life.
+; Inputs: Death timer, player motion, and remaining lives.
+; Outputs: Enters ST_LIFELOST or ST_GAMEOVER once Mario falls off screen.
+; Registers changed: None.
+update_dying_state:
+    push ax
+    cmp byte [death_timer], 0
+    je .fall
+    dec byte [death_timer]
+    pop ax
+    ret
+.fall:
+    add word [player_vy], GRAV_NORMAL
+    cmp word [player_vy], MAX_VY_FALL
+    jle .apply_y
+    mov word [player_vy], MAX_VY_FALL
+.apply_y:
+    mov ax, [player_vy]
+    add [player_y_frac], al
+    mov al, ah
+    cbw
+    adc [player_y], ax
+
+    cmp word [player_y], 208
+    jl .done
+
+    cmp byte [lives], 0
+    je .to_gameover
+    dec byte [lives]
+    cmp byte [lives], 0
+    je .to_gameover
+
+    mov byte [game_state], ST_LIFELOST
+    mov byte [state_timer], 42
+    pop ax
+    ret
+
+.to_gameover:
+    mov byte [game_state], ST_GAMEOVER
+    call clear_edge_keys
+.done:
+    pop ax
+    ret
+
+; Name: update_lifelost_state
+; Purpose: Wait on the life-lost screen and start the next attempt.
+; Inputs: state_timer and current level.
+; Outputs: Resets the level and enters ST_PLAYING when the timer expires.
+; Registers changed: None.
+update_lifelost_state:
+    cmp byte [state_timer], 0
+    je .respawn
+    dec byte [state_timer]
+    ret
+.respawn:
+    call reset_level_for_life
+    mov byte [game_state], ST_PLAYING
+    ret
+
 ; Name: update_playing_state
 ; Purpose: Handle pause and exit input, then advance the playing frame.
 ; Inputs: Keyboard edge flags and current game state.
