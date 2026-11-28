@@ -42,7 +42,7 @@ SPR_TALL   equ 2
 %include "timer.asm"
 %include "keyboard.asm"
 %include "graphics.asm"
-
+%include "hud.asm"
 %include "player.asm"
 %include "collis.asm"
 %include "enemies.asm"
@@ -406,6 +406,46 @@ update_effects:
     pop si
     pop cx
     pop ax
+    ret
+
+; =========================================================================
+; SCORE AND EXTRA LIVES
+; =========================================================================
+; Name: add_score
+; Purpose: Add points to the score, saturating at 999999.
+; Inputs: [BP+4] = unsigned word points.
+; Outputs: Updates score_hi:score_lo and removes the argument (RET 2).
+; Registers changed: None.
+add_score:
+    push bp
+    mov bp, sp
+    push ax
+    mov ax, [bp + 4]
+    add [score_lo], ax
+    adc word [score_hi], 0
+    cmp word [score_hi], 000Fh
+    jb .done
+    ja .cap
+    cmp word [score_lo], 423Fh
+    jbe .done
+.cap:
+    mov word [score_hi], 000Fh
+    mov word [score_lo], 423Fh
+.done:
+    pop ax
+    pop bp
+    ret 2
+
+; Name: award_extra_life
+; Purpose: Credit one extra life, up to the limit of 99.
+; Inputs: lives.
+; Outputs: Updates lives.
+; Registers changed: None.
+award_extra_life:
+    cmp byte [lives], 99
+    jae .done
+    inc byte [lives]
+.done:
     ret
 
 ; =========================================================================

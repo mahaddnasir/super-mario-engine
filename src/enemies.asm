@@ -360,3 +360,4 @@ update_enemies:
     call award_extra_life
 .combo_done:
     pop bx
+    ret

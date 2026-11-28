@@ -114,6 +114,14 @@ PAL_TOTAL_COLORS equ 37
 ; =========================================================================
 str_alloc_err       db 'DOS memory allocation failed.$'
 
+hud_lbl_score       db 'SCORE',0
+hud_lbl_coins       db 'COINS',0
+hud_lbl_world       db 'WORLD',0
+hud_lbl_time        db 'TIME',0
+hud_lbl_lives       db 'LIVES',0
+hud_val_world       db '1-1',0
+hud_val_x           db 'x',0
+
 str_title_main      db 'SUPER MARIO BROS 8086',0
 str_title_sub       db 'VGA MODE 13h EDITION',0
 str_menu_start      db 'START GAME',0
@@ -229,6 +237,10 @@ mario_anim          db 0
 anim_tick           db 0
 land_timer          db 0
 
+score_lo            dw 0
+score_hi            dw 0
+coins               db 0
+lives               db 3
 camera_x            dw 0
 game_seconds        dw 300
 sec_tick_cnt        db 0
@@ -260,6 +272,10 @@ text_x              dw 0
 text_y              dw 0
 text_color          db 8
 text_rows           db 0
+num_row             db 0
+num_col             db 0
+num_color           db 8
+num_buf             times 8 db 0
 
 work_level_map      times (MAP_COLS * MAP_ROWS) db 0
 enemies             times (MAX_ENEMIES * ENEMY_STRUCT_SZ) db 0
