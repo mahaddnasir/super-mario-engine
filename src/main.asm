@@ -20,6 +20,115 @@ SPR_TALL   equ 2
     pop bp
 %endmacro
 
+%include "data.asm"
+
+%include "graphics.asm"
+
+%include "player.asm"
+%include "collis.asm"
+%include "enemies.asm"
+%include "level.asm"
+%include "menu.asm"
+; The active palette and sprites are defined below.
+
+; =========================================================================
+; MAIN TIMER-DRIVEN GAME LOOP
+; =========================================================================
+; Name: main_loop
+; Purpose: Wait for each tick and dispatch to the update and render pair.
+; Inputs: game_state and quit_flag.
+; Outputs: Executes one state per frame until quit.
+; Registers changed: AX, BX and flags.
+main_loop:
+    cmp byte [quit_flag], 1
+    jne .dispatch
+    jmp near exit_game
+
+.dispatch:
+    call wait_frame_tick
+
+    xor bx, bx
+    mov bl, [game_state]
+    cmp bl, STATE_COUNT
+    jae main_loop
+    shl bx, 1
+    jmp [state_table + bx]
+
+.do_title:
+    call update_title_state
+    call render_title_screen
+    jmp main_loop
+
+.do_playing:
+    call update_playing_state
+    call render_play_frame
+    jmp main_loop
+
+.do_paused:
+    call update_paused_state
+    call render_paused_screen
+    jmp main_loop
+
+.do_dying:
+    call update_dying_state
+    call render_play_frame
+    jmp main_loop
+
+.do_lifelost:
+    call update_lifelost_state
+    call render_lifelost_screen
+    jmp main_loop
+
+.do_flagslide:
+    call update_flagslide_state
+    call render_play_frame
+    jmp main_loop
+
+.do_win:
+    call update_win_state
+    call render_win_screen
+    jmp main_loop
+
+.do_gameover:
+    call update_gameover_state
+    call render_gameover_screen
+    jmp main_loop
+
+; Name: update_playing_state
+; Purpose: Handle pause and exit input, then advance the playing frame.
+; Inputs: Keyboard edge flags and current game state.
+; Outputs: Updates the world or transitions to another state.
+; Registers changed: None.
+update_playing_state:
+    cmp byte [edge_p], 1
+    jne .chk_esc
+    mov byte [edge_p], 0
+    mov byte [pause_cursor], 0
+    mov byte [game_state], ST_PAUSED
+    ret
+
+.chk_esc:
+    cmp byte [edge_esc], 1
+    jne .run_systems
+    mov byte [edge_esc], 0
+    mov byte [game_state], ST_TITLE
+    mov byte [menu_cursor], 0
+    ret
+
+.run_systems:
+    call update_player
+    cmp byte [game_state], ST_PLAYING
+    jne .abort_frame
+
+    call update_enemies
+    cmp byte [game_state], ST_PLAYING
+    jne .abort_frame
+
+    call update_camera
+
+.abort_frame:
+    ret
+
 ; =========================================================================
 ; VGA PALETTE (INDICES 0..36)
 ; =========================================================================

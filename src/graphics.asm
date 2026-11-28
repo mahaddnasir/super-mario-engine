@@ -596,3 +596,71 @@ render_world_scene:
     mov si, spr_coin_2
 .tdone:
     ret
+
+; Name: render_play_frame
+; Purpose: Draw the playfield and HUD, then present them.
+; Inputs: World state and HUD values.
+; Outputs: Updates the visible VGA frame.
+; Registers changed: None.
+render_play_frame:
+    call render_world_scene
+    call draw_hud
+    call blit_buffer
+    ret
+
+; Name: render_lifelost_screen
+; Purpose: Show the current world and remaining lives between attempts.
+; Inputs: World label and current HUD/lives values.
+; Outputs: Draws and presents the life-lost screen.
+; Registers changed: None.
+render_lifelost_screen:
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+    push es
+    mov ax, [buffer_seg]
+    mov es, ax
+    xor di, di
+    mov ax, 1F1Fh
+    mov cx, 32000
+    rep stosw
+
+    call draw_hud
+
+    mov dh, 10
+    mov dl, 15
+    mov bl, 8
+    mov si, str_world_11
+    call print_at_color
+
+    mov word [draw_x], 132
+    mov word [draw_y], 100
+    mov si, spr_mario_s_stand
+    DRAW_SPRITE 0
+
+    mov dh, 13
+    mov dl, 19
+    mov bl, 8
+    mov si, hud_val_x
+    call print_at_color
+
+    mov dh, 13
+    mov dl, 21
+    mov bl, 12
+    xor ax, ax
+    mov al, [lives]
+    mov cx, 2
+    call draw_uint_padded
+
+    call blit_buffer
+    pop es
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret

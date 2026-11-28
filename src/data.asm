@@ -36,6 +36,18 @@ T_POLE          equ 13
 T_COIN          equ 14
 
 ; -------------------------------------------------------------------------
+; GAME STATES
+; -------------------------------------------------------------------------
+ST_TITLE        equ 0
+ST_PLAYING      equ 1
+ST_PAUSED       equ 2
+ST_DYING        equ 3
+ST_LIFELOST     equ 4
+ST_FLAGSLIDE    equ 5
+ST_WIN          equ 6
+ST_GAMEOVER     equ 7
+
+; -------------------------------------------------------------------------
 ; ENEMY TYPES & STATES
 ; -------------------------------------------------------------------------
 EN_NONE         equ 0
@@ -79,11 +91,57 @@ SHELL_KICK_GRACE equ 8         ; frames before a kicked shell can hit Mario
 ; -------------------------------------------------------------------------
 PAL_TOTAL_COLORS equ 37
 
+str_title_main      db 'SUPER MARIO BROS 8086',0
+str_title_sub       db 'VGA MODE 13h EDITION',0
+str_menu_start      db 'START GAME',0
+str_menu_ctrl       db 'CONTROLS',0
+str_menu_exit       db 'EXIT TO DOS',0
+str_cursor_arrow    db '>',0
+
+str_ctrl_hdr        db 'GAME CONTROLS',0
+str_ctrl_1          db 'LEFT / RIGHT : MOVE MARIO',0
+str_ctrl_2          db 'LEFT SHIFT   : RUN FASTER',0
+str_ctrl_3          db 'SPACE        : JUMP (HOLD HIGH)',0
+str_ctrl_4          db 'P            : PAUSE GAME',0
+str_ctrl_5          db 'ESC          : BACK / EXIT',0
+str_ctrl_back       db 'PRESS ENTER TO RETURN',0
+
+str_paused_hdr      db 'GAME PAUSED',0
+str_pause_res       db 'RESUME GAME',0
+str_pause_rst       db 'RESTART LEVEL',0
+str_pause_quit      db 'TITLE MENU',0
+
+str_world_11        db 'WORLD 1-1',0
+str_win_hdr         db 'LEVEL COMPLETE!',0
+str_time_left       db 'TIME LEFT',0
+str_time_bonus      db 'TIME BONUS',0
+str_final_score     db 'FINAL SCORE',0
+str_press_enter     db 'PRESS ENTER FOR MENU',0
+
+str_gameover_hdr    db 'GAME OVER',0
+str_retry_prompt    db 'PRESS ENTER TO RETRY',0
+str_esc_menu        db 'ESC FOR MAIN MENU',0
+
+; Entries follow the ST_* IDs and contain near offsets in this COM segment.
+state_table:
+    dw main_loop.do_title, main_loop.do_playing, main_loop.do_paused
+    dw main_loop.do_dying, main_loop.do_lifelost, main_loop.do_flagslide
+    dw main_loop.do_win, main_loop.do_gameover
+STATE_COUNT equ ($ - state_table) / 2
+
 stomp_table         dw 100,200,400,500,800,1000,2000,4000,5000,8000
 
 cloud_positions     dw 48,26,176,36,336,24,512,34,688,26,848,32
 hill_positions      dw 16,224,480,736
 bush_positions      dw 112,336,448,624,720
+
+quit_flag           db 0
+
+game_state          db ST_TITLE
+menu_cursor         db 0
+pause_cursor        db 0
+controls_view       db 0
+state_timer         db 0
 
 player_x            dw MARIO_START_X
 player_x_frac       db 0

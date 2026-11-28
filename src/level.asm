@@ -30,6 +30,28 @@ reset_level_for_life:
     pop ax
     ret
 
+; =========================================================================
+; STATE UPDATES: TITLE, PAUSED, DYING, LIFELOST, FLAGSLIDE, WIN, GAMEOVER
+; =========================================================================
+
+; Name: update_win_state
+; Purpose: Handle input on the level-complete screen.
+; Inputs: Enter and Esc edge flags.
+; Outputs: Returns to the title menu when either key is pressed.
+; Registers changed: None.
+update_win_state:
+    cmp byte [edge_enter], 1
+    je .to_menu
+    cmp byte [edge_esc], 1
+    je .to_menu
+    ret
+.to_menu:
+    mov byte [edge_enter], 0
+    mov byte [edge_esc], 0
+    mov byte [game_state], ST_TITLE
+    mov byte [menu_cursor], 0
+    ret
+
 orig_level_map:
 times 60 db T_EMPTY
 times 60 db T_EMPTY
