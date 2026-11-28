@@ -346,6 +346,31 @@ set_palette:
     pop ax
     ret
 
+; Name: load_font
+; Purpose: Fetch the ROM address of the BIOS 8x8 font.
+; Inputs: VGA BIOS interrupt 10h.
+; Outputs: Stores the pointer in font_seg:font_off.
+; Registers changed: None.
+load_font:
+    push ax
+    push bx
+    push es
+    push bp
+    push cx
+    push dx
+    mov ax, 1130h
+    mov bh, 03h
+    int 10h
+    mov [font_seg], es
+    mov [font_off], bp
+    pop dx
+    pop cx
+    pop bp
+    pop es
+    pop bx
+    pop ax
+    ret
+
 ; =========================================================================
 ; VGA PALETTE (INDICES 0..36)
 ; =========================================================================

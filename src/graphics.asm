@@ -23,9 +23,7 @@ blit_buffer:
     xor si, si
     xor di, di
     mov cx, 32000
-.copy_frame:
-    movsw
-    loop .copy_frame
+    rep movsw
 
     pop cx
     pop di
@@ -120,6 +118,301 @@ fill_rect:
     pop ax
     pop bp
     ret 10
+
+; Name: draw_framed_panel
+; Purpose: Draw a filled panel with a two-color border.
+; Inputs: AX = x, BX = y, CX = width, DX = height.
+; Outputs: Draws the panel in the off-screen frame.
+; Registers changed: None.
+draw_framed_panel:
+    push ax
+    push bx
+    push cx
+    push dx
+
+    ; Dark interior
+    FILL_RECT 33
+
+    ; Outer white border
+    push ax
+    push bx
+    push cx
+    push dx
+    mov dx, 1
+    FILL_RECT 8              ; Top
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    push ax
+    push bx
+    push cx
+    push dx
+    add bx, dx
+    dec bx
+    mov dx, 1
+    FILL_RECT 8              ; Bottom
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    push ax
+    push bx
+    push cx
+    push dx
+    mov cx, 1
+    FILL_RECT 8              ; Left
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    push ax
+    push bx
+    push cx
+    push dx
+    add ax, cx
+    dec ax
+    mov cx, 1
+    FILL_RECT 8              ; Right
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    ; Inner gold accent border
+    inc ax
+    inc bx
+    sub cx, 2
+    sub dx, 2
+
+    push ax
+    push bx
+    push cx
+    push dx
+    mov dx, 1
+    FILL_RECT 17
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    push ax
+    push bx
+    push cx
+    push dx
+    add bx, dx
+    dec bx
+    mov dx, 1
+    FILL_RECT 17
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    push ax
+    push bx
+    push cx
+    push dx
+    mov cx, 1
+    FILL_RECT 17
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+
+    add ax, cx
+    dec ax
+    mov cx, 1
+    FILL_RECT 17
+
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+; Name: print_at_color
+; Purpose: Draw zero-terminated text with the BIOS 8x8 font.
+; Inputs: DH = row, DL = column, BL = color, DS:SI = string.
+; Outputs: Draws text in the off-screen frame.
+; Registers changed: None.
+print_at_color:
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+    push es
+
+    mov [text_color], bl
+    xor ax, ax
+    mov al, dl
+    mov cl, 3
+    shl ax, cl
+    mov [text_x], ax
+
+    xor ax, ax
+    mov al, dh
+    shl ax, cl
+    mov [text_y], ax
+
+    mov ax, [buffer_seg]
+    mov es, ax
+
+.char_loop:
+    lodsb
+    or al, al
+    jz .done
+
+    ; Glyph offset in BIOS 8x8 font: char * 8
+    xor ah, ah
+    mov cl, 3
+    shl ax, cl
+    mov bx, [font_off]
+    add bx, ax
+
+    ; Destination offset in buffer_seg
+    mov ax, [text_y]
+    mov di, 320
+    mul di
+    add ax, [text_x]
+    mov di, ax
+
+    mov byte [text_rows], 8
+.row_loop:
+    push ds
+    mov ax, [font_seg]
+    mov ds, ax
+    mov dl, [bx]
+    pop ds
+
+    mov al, [text_color]
+    mov cx, 8
+.bit_loop:
+    shl dl, 1
+    jnc .skip_px
+    mov [es:di], al
+.skip_px:
+    inc di
+    loop .bit_loop
+
+    add di, 312
+    inc bx
+    dec byte [text_rows]
+    jnz .row_loop
+
+    add word [text_x], 8
+    jmp .char_loop
+
+.done:
+    pop es
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+; Name: print_shadowed
+; Purpose: Draw zero-terminated text with a one-pixel drop shadow.
+; Inputs: DH = row, DL = column, BL = color, DS:SI = string.
+; Outputs: Draws the shadow and text in the off-screen frame.
+; Registers changed: None.
+print_shadowed:
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    push di
+    push es
+
+    ; Draw black drop shadow offset +1,+1
+    mov byte [text_color], 4
+    xor ax, ax
+    mov al, dl
+    mov cl, 3
+    shl ax, cl
+    inc ax
+    mov [text_x], ax
+
+    xor ax, ax
+    mov al, dh
+    shl ax, cl
+    inc ax
+    mov [text_y], ax
+
+    push si
+    push bx
+    push dx
+    call .render_raw
+    pop dx
+    pop bx
+    pop si
+
+    pop es
+    pop di
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    call print_at_color
+    ret
+
+; Name: .render_raw
+; Purpose: Draw the text shadow at pixel coordinates.
+; Inputs: DS:SI = string, text_x, text_y, and text_color.
+; Outputs: Draws glyphs in the off-screen frame and advances text_x.
+; Registers changed: AX, BX, CX, DX, SI, DI, ES.
+.render_raw:
+    mov ax, [buffer_seg]
+    mov es, ax
+.r_char:
+    lodsb
+    or al, al
+    jz .r_done
+    xor ah, ah
+    mov cl, 3
+    shl ax, cl
+    mov bx, [font_off]
+    add bx, ax
+
+    mov ax, [text_y]
+    mov di, 320
+    mul di
+    add ax, [text_x]
+    mov di, ax
+
+    mov byte [text_rows], 8
+.r_row:
+    push ds
+    mov ax, [font_seg]
+    mov ds, ax
+    mov dl, [bx]
+    pop ds
+    mov al, [text_color]
+    mov cx, 8
+.r_bit:
+    shl dl, 1
+    jnc .r_skip
+    mov [es:di], al
+.r_skip:
+    inc di
+    loop .r_bit
+    add di, 312
+    inc bx
+    dec byte [text_rows]
+    jnz .r_row
+    add word [text_x], 8
+    jmp .r_char
+.r_done:
+    ret
 
 ; Name: blit_sprite_clipped
 ; Purpose: Draw a clipped 16-pixel-wide sprite with color 0 transparent.

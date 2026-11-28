@@ -157,6 +157,8 @@ bush_positions      dw 112,336,448,624,720
 ; RUNTIME VARIABLES & UNINITIALIZED BUFFERS
 ; =========================================================================
 buffer_seg          dw 0
+font_seg            dw 0
+font_off            dw 0
 
 quit_flag           db 0
 
@@ -204,6 +206,11 @@ vis_col_start       dw 0
 vis_col_end         dw 0
 cur_row             dw 0
 cur_col             dw 0
+
+text_x              dw 0
+text_y              dw 0
+text_color          db 8
+text_rows           db 0
 
 work_level_map      times (MAP_COLS * MAP_ROWS) db 0
 enemies             times (MAX_ENEMIES * ENEMY_STRUCT_SZ) db 0
