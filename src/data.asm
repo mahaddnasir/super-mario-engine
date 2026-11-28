@@ -27,6 +27,10 @@ PIT_DEATH_Y     equ 184
 MAX_ENEMIES     equ 8
 ENEMY_STRUCT_SZ equ 16
 
+; PIT Channel 0 divisor for 24.00 Hz (1193182 / 49716 = 24.00 Hz)
+PIT_DIVISOR     equ 49716
+FPS_HZ          equ 24
+
 ; -------------------------------------------------------------------------
 ; TILE ID CONSTANTS
 ; -------------------------------------------------------------------------
@@ -160,11 +164,15 @@ buffer_seg          dw 0
 font_seg            dw 0
 font_off            dw 0
 
+old_int08_off       dw 0
+old_int08_seg       dw 0
 old_int09_off       dw 0
 old_int09_seg       dw 0
-
+timer_installed     db 0
 kb_installed        db 0
-
+pit_ticks           dw 0
+pit_acc             dw 0
+global_frame        dw 0
 quit_flag           db 0
 
 key_left            db 0
@@ -219,6 +227,8 @@ anim_tick           db 0
 land_timer          db 0
 
 camera_x            dw 0
+game_seconds        dw 300
+sec_tick_cnt        db 0
 
 hit_row             dw 0
 hit_col             dw 0

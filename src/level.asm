@@ -206,6 +206,26 @@ update_win_state:
     mov byte [menu_cursor], 0
     ret
 
+; Name: update_level_timer
+; Purpose: Run the level countdown at one decrement per second.
+; Inputs: sec_tick_cnt and game_seconds.
+; Outputs: Updates the countdown and starts the death sequence at zero.
+; Registers changed: None.
+update_level_timer:
+    inc byte [sec_tick_cnt]
+    cmp byte [sec_tick_cnt], FPS_HZ
+    jb .done
+    mov byte [sec_tick_cnt], 0
+    cmp word [game_seconds], 0
+    je .time_up
+    dec word [game_seconds]
+    cmp word [game_seconds], 0
+    jne .done
+.time_up:
+    call start_player_death
+.done:
+    ret
+
 orig_level_map:
 times 60 db T_EMPTY
 times 60 db T_EMPTY

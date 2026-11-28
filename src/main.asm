@@ -39,7 +39,7 @@ SPR_TALL   equ 2
 %endmacro
 
 %include "data.asm"
-
+%include "timer.asm"
 %include "keyboard.asm"
 %include "graphics.asm"
 
@@ -312,7 +312,7 @@ update_playing_state:
     jne .abort_frame
 
     call update_camera
-
+    call update_level_timer
 .abort_frame:
     ret
 
